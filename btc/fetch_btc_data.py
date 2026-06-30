@@ -67,9 +67,10 @@ def _patch_session(exchange):
 
 def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    exchange = ccxt.binance({"enableRateLimit": True})
+    # Binance blocks US IPs — use Kraken instead (global access, same data quality)
+    exchange = ccxt.kraken({"enableRateLimit": True})
     _patch_session(exchange)
-    symbol = "BTC/USDT"
+    symbol = "BTC/USD"
 
     for tf, cfg in TIMEFRAMES.items():
         print(f"Fetching {symbol} {tf} candles...")
