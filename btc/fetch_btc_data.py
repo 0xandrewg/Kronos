@@ -20,6 +20,13 @@ try:
 except ImportError:
     raise SystemExit("Install ccxt first:  pip install ccxt")
 
+# Trust the proxy CA bundle when running inside the Claude Code agent environment
+import os as _os
+_CA = "/root/.ccr/ca-bundle.crt"
+if _os.path.exists(_CA):
+    _os.environ.setdefault("REQUESTS_CA_BUNDLE", _CA)
+    _os.environ.setdefault("SSL_CERT_FILE", _CA)
+
 TIMEFRAMES = {
     "1h":  {"limit_per_call": 1000, "total_candles": 17520},  # ~2 years
     "4h":  {"limit_per_call": 1000, "total_candles": 4380},   # ~2 years
@@ -51,9 +58,17 @@ def fetch_ohlcv(exchange, symbol: str, timeframe: str, total_candles: int, limit
     return df.tail(total_candles).reset_index(drop=True)
 
 
+def _patch_session(exchange):
+    """Point the ccxt requests session at the proxy CA bundle if present."""
+    ca = "/root/.ccr/ca-bundle.crt"
+    if os.path.exists(ca):
+        exchange.session.verify = ca
+
+
 def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     exchange = ccxt.binance({"enableRateLimit": True})
+    _patch_session(exchange)
     symbol = "BTC/USDT"
 
     for tf, cfg in TIMEFRAMES.items():
