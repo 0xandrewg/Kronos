@@ -1,0 +1,58 @@
+# Fine-tuning config for BTC/USDT 1-hour candle data
+# Run from the Kronos root:
+#   cd finetune_csv
+#   python train_sequential.py --config configs/config_btc_1h.yaml
+
+data:
+  data_path: "/path/to/Kronos/btc/data/btc_1h.csv"
+  lookback_window: 512
+  predict_window: 48        # forecast 48 hours (2 days)
+  max_context: 512
+  clip: 5.0
+  train_ratio: 0.85
+  val_ratio: 0.10
+  test_ratio: 0.05
+
+training:
+  tokenizer_epochs: 25
+  basemodel_epochs: 20
+  batch_size: 32
+  log_interval: 50
+  num_workers: 4
+  seed: 42
+
+  tokenizer_learning_rate: 0.0002
+  predictor_learning_rate: 0.000001
+
+  adam_beta1: 0.9
+  adam_beta2: 0.95
+  adam_weight_decay: 0.1
+
+  accumulation_steps: 1
+
+model_paths:
+  pretrained_tokenizer: "NeoQuasar/Kronos-Tokenizer-base"
+  pretrained_predictor: "NeoQuasar/Kronos-small"
+
+  exp_name: "btc_1h"
+  base_path: "/path/to/Kronos/finetune_csv/finetuned/"
+
+  base_save_path: ""
+  finetuned_tokenizer: ""
+
+  tokenizer_save_name: "tokenizer"
+  basemodel_save_name: "basemodel"
+
+experiment:
+  name: "kronos_btc_1h_finetune"
+  description: "Fine-tune Kronos-small on BTC/USDT 1-hour candle data"
+  use_comet: false
+
+  train_tokenizer: true
+  train_basemodel: true
+
+  skip_existing: false
+
+device:
+  use_cuda: true
+  device_id: 0
