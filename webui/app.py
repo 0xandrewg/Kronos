@@ -58,21 +58,33 @@ AVAILABLE_MODELS = {
 }
 
 def load_data_files():
-    """Scan data directory and return available data files"""
-    data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
+    """Scan data directories and return available data files."""
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    scan_dirs = [
+        os.path.join(project_root, 'data'),
+        os.path.join(project_root, 'btc', 'data'),
+    ]
     data_files = []
-    
-    if os.path.exists(data_dir):
-        for file in os.listdir(data_dir):
-            if file.endswith(('.csv', '.feather')):
-                file_path = os.path.join(data_dir, file)
-                file_size = os.path.getsize(file_path)
-                data_files.append({
-                    'name': file,
-                    'path': file_path,
-                    'size': f"{file_size / 1024:.1f} KB" if file_size < 1024*1024 else f"{file_size / (1024*1024):.1f} MB"
-                })
-    
+    seen = set()
+    for data_dir in scan_dirs:
+        if not os.path.exists(data_dir):
+            continue
+        for file in sorted(os.listdir(data_dir)):
+            if not file.endswith(('.csv', '.feather')):
+                continue
+            file_path = os.path.join(data_dir, file)
+            if file_path in seen:
+                continue
+            seen.add(file_path)
+            file_size = os.path.getsize(file_path)
+            label = file
+            if 'btc' in file.lower():
+                label = f"[BTC] {file}"
+            data_files.append({
+                'name': label,
+                'path': file_path,
+                'size': f"{file_size / 1024:.1f} KB" if file_size < 1024*1024 else f"{file_size / (1024*1024):.1f} MB"
+            })
     return data_files
 
 def load_data_file(file_path):
@@ -331,6 +343,27 @@ def create_prediction_chart(df, pred_df, lookback, pred_len, actual_df=None, his
 def index():
     """Home page"""
     return render_template('index.html')
+
+@app.route('/api/fetch-btc', methods=['POST'])
+def fetch_btc():
+    """Fetch fresh BTC/USD OHLCV data from Kraken and save to btc/data/."""
+    import subprocess
+    fetch_script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'btc', 'fetch_btc_data.py')
+    if not os.path.exists(fetch_script):
+        return jsonify({'error': 'fetch_btc_data.py not found'}), 404
+    try:
+        result = subprocess.run(
+            [sys.executable, fetch_script],
+            capture_output=True, text=True, timeout=300
+        )
+        if result.returncode != 0:
+            return jsonify({'error': result.stderr[-1000:] or 'Fetch failed'}), 500
+        return jsonify({'message': result.stdout.strip()})
+    except subprocess.TimeoutExpired:
+        return jsonify({'error': 'Timed out after 5 minutes'}), 504
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 
 @app.route('/api/data-files')
 def get_data_files():

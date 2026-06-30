@@ -494,6 +494,11 @@
                     📁 Load Data
                 </button>
 
+                <button id="fetch-btc-btn" class="btn btn-secondary" style="margin-top:8px; background:#f7931a; border-color:#f7931a; color:#fff;" title="Download fresh BTC/USD OHLCV from Kraken">
+                    ₿ Fetch Fresh BTC Data
+                </button>
+                <div id="fetch-btc-status" style="display:none; margin-top:6px; font-size:0.85em;"></div>
+
                 <!-- Data Information Display -->
                 <div id="data-info" class="data-info" style="display: none;">
                     <h3>📊 Data Information</h3>
@@ -1193,6 +1198,29 @@
             
             // Load data button
             document.getElementById('load-data-btn').addEventListener('click', loadData);
+
+            // Fetch BTC data button
+            document.getElementById('fetch-btc-btn').addEventListener('click', async function() {
+                const btn = this;
+                const status = document.getElementById('fetch-btc-status');
+                btn.disabled = true;
+                btn.textContent = '⏳ Fetching from Kraken...';
+                status.style.display = 'block';
+                status.style.color = '#888';
+                status.textContent = 'Downloading BTC/USD 1h, 4h, 1d candles — this takes ~30 seconds…';
+                try {
+                    const resp = await axios.post('/api/fetch-btc');
+                    status.style.color = '#2a9d2a';
+                    status.textContent = '✓ ' + (resp.data.message || 'Done!');
+                    await loadDataFiles();   // refresh the dropdown
+                } catch(e) {
+                    status.style.color = '#c0392b';
+                    status.textContent = '✗ ' + (e.response?.data?.error || e.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = '₿ Fetch Fresh BTC Data';
+                }
+            });
             
             // Prediction button
             document.getElementById('predict-btn').addEventListener('click', startPrediction);
